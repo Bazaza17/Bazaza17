@@ -1,4 +1,4 @@
-<img src="koi/koi.gif" align="right" width="280" alt="My koi, redrawn every night from my GitHub activity" />
+<img src="koi/koi.gif" align="right" width="40%" alt="My koi, redrawn every night from my GitHub activity" />
 
 ### Hello, world
 
