@@ -28,7 +28,8 @@ jobs:
           output-dir: koi
       # git-koi makes the koi float in place on some days (the first active day of a
       # week, or after two quiet weeks). Shift the latest activity to the day before
-      # in this temporary copy, so it always swims, then trim the empty water.
+      # in this temporary copy, so it always swims. Then trim the empty water and put
+      # koi/hello.png (the greeting) in the pond, underneath the koi.
       - name: Redraw it swimming, cropped to its path
         shell: bash
         run: |
@@ -45,9 +46,12 @@ jobs:
               end)' "$RUNNER_TEMP/koi-snapshot.json" > "$RUNNER_TEMP/koi-swimming.json"
           git-koi render "$RUNNER_TEMP/koi-swimming.json" --output-dir koi --body "$KOI_BODY" --size 640x256 --scale 2
           cat koi/koi-line.txt
-          sudo apt-get update -qq && sudo apt-get install -y -qq gifsicle > /dev/null
-          gifsicle --crop-transparency -O3 koi/koi.gif -o "$RUNNER_TEMP/koi.gif"
-          mv "$RUNNER_TEMP/koi.gif" koi/koi.gif
+          sudo apt-get update -qq && sudo apt-get install -y -qq gifsicle imagemagick > /dev/null
+          gifsicle --crop-transparency koi/koi.gif -o "$RUNNER_TEMP/cropped.gif"
+          magick=$(command -v magick || command -v convert)
+          "$magick" "$RUNNER_TEMP/cropped.gif" -coalesce null: koi/hello.png \
+            -gravity center -compose DstOver -layers composite +dither "$RUNNER_TEMP/greeting.gif"
+          gifsicle -O3 "$RUNNER_TEMP/greeting.gif" -o koi/koi.gif
           gifsicle --info koi/koi.gif | head -5
       - name: Commit the koi if it changed
         shell: bash
