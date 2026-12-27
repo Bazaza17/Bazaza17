@@ -17,14 +17,38 @@ concurrency: koi
 jobs:
   koi:
     runs-on: ubuntu-latest
+    env:
+      # white, black, asagi, tea, gold, or platinum
+      KOI_BODY: white
     steps:
       - uses: actions/checkout@v7
       # Pinned to the v1.1.0 commit, so the code can't change without an edit here.
       - uses: yalongwastaken/git-koi@823084f43a5aed8f4472fd0385c1670bf0cbc4c1 # v1.1.0
         with:
-          # white, black, asagi, tea, gold, or platinum
-          body: white
           output-dir: koi
+      # git-koi makes the koi float in place on some days (the first active day of a
+      # week, or after two quiet weeks). Shift the latest activity to the day before
+      # in this temporary copy, so it always swims, then trim the empty water.
+      - name: Redraw it swimming, cropped to its path
+        shell: bash
+        run: |
+          jq '.contribution_history.days |= (
+            length as $n
+            | (map(.contribution_count > 0) | rindex([true])) as $last
+            | if $n < 2 or $last == null then .
+              else
+                (if $last == $n - 1 then .[$last].contribution_count
+                 elif $n - 1 - $last >= 14 then 1
+                 else 0 end) as $moved
+                | .[$last].contribution_count -= $moved
+                | .[$n - 2].contribution_count += $moved
+              end)' "$RUNNER_TEMP/koi-snapshot.json" > "$RUNNER_TEMP/koi-swimming.json"
+          git-koi render "$RUNNER_TEMP/koi-swimming.json" --output-dir koi --body "$KOI_BODY" --scale 3
+          cat koi/koi-line.txt
+          sudo apt-get update -qq && sudo apt-get install -y -qq gifsicle > /dev/null
+          gifsicle --crop-transparency -O3 koi/koi.gif -o "$RUNNER_TEMP/koi.gif"
+          mv "$RUNNER_TEMP/koi.gif" koi/koi.gif
+          gifsicle --info koi/koi.gif | head -5
       - name: Commit the koi if it changed
         shell: bash
         run: |
