@@ -45,7 +45,7 @@ jobs:
                 | .[$last].contribution_count -= $moved
                 | .[$n - 2].contribution_count += $moved
               end)' "$RUNNER_TEMP/koi-snapshot.json" > "$RUNNER_TEMP/koi-swimming.json"
-          git-koi render "$RUNNER_TEMP/koi-swimming.json" --output-dir koi --body "$KOI_BODY" --size 640x256 --scale 2
+          git-koi render "$RUNNER_TEMP/koi-swimming.json" --output-dir koi --body "$KOI_BODY" --size 544x256 --scale 2
           cat koi/koi-line.txt
           sudo apt-get update -qq && sudo apt-get install -y -qq gifsicle imagemagick > /dev/null
           gifsicle --crop-transparency koi/koi.gif -o "$RUNNER_TEMP/cropped.gif"
